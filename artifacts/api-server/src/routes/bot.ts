@@ -4,6 +4,7 @@ import path from "path";
 import { execFile, spawn } from "child_process";
 import { promisify } from "util";
 import type { ChildProcess } from "child_process";
+import { appendEvent } from "../lib/activityLog.js";
 
 const router: IRouter = Router();
 const execFileAsync = promisify(execFile);
@@ -85,6 +86,8 @@ router.post("/bot/start", (_req, res) => {
     _botProcess = null;
   });
 
+  appendEvent({ type: "bot_start", label: "Bot started", detail: "Started via dashboard", severity: "success" });
+
   return res.json({ success: true, message: "Bot started" });
 });
 
@@ -160,6 +163,16 @@ router.post("/bot/control", (req, res) => {
   else if (command === "paused")  _patchRuntimeStatus("paused");
   else if (command === "running") _patchRuntimeStatus("running");
 
+  // 4. Log the action to the activity timeline
+  const eventMap: Record<string, { label: string; detail: string; severity: "info" | "success" | "warning" | "error" }> = {
+    running:       { label: "Bot resumed",         detail: "Resume command sent from dashboard",         severity: "success" },
+    paused:        { label: "Bot paused",           detail: "Pause command sent from dashboard",          severity: "warning" },
+    stop:          { label: "Bot stopped",          detail: "Stop command sent from dashboard",           severity: "info"    },
+    emergency_stop:{ label: "Emergency stop",       detail: "Emergency stop triggered from dashboard",    severity: "error"   },
+  };
+  const ev = eventMap[command];
+  if (ev) appendEvent({ type: command, ...ev });
+
   return res.json({ success: true, ...state });
 });
 
@@ -229,6 +242,12 @@ router.post("/telegram/test", async (_req, res) => {
       { cwd: BOT_DIR, timeout: 15_000 }
     );
     const result = JSON.parse(stdout.trim()) as { success: boolean; error?: string };
+    appendEvent({
+      type: "telegram_test",
+      label: result.success ? "Telegram test passed" : "Telegram test failed",
+      detail: result.success ? "Test message delivered successfully" : (result.error ?? "Could not send test message"),
+      severity: result.success ? "success" : "error",
+    });
     return res.json(result);
   } catch (err: unknown) {
     // execFileAsync rejects on non-zero exit; try to parse stdout anyway
@@ -236,9 +255,16 @@ router.post("/telegram/test", async (_req, res) => {
     if (e.stdout) {
       try {
         const result = JSON.parse(e.stdout.trim()) as { success: boolean; error?: string };
+        appendEvent({
+          type: "telegram_test",
+          label: result.success ? "Telegram test passed" : "Telegram test failed",
+          detail: result.success ? "Test message delivered successfully" : (result.error ?? "Could not send test message"),
+          severity: result.success ? "success" : "error",
+        });
         return res.json(result);
       } catch { /* fall through */ }
     }
+    appendEvent({ type: "telegram_test", label: "Telegram test failed", detail: e.message ?? "Telegram test failed", severity: "error" });
     return res.json({ success: false, error: e.message ?? "Telegram test failed" });
   }
 });

@@ -11,6 +11,7 @@ import fs from "fs";
 import path from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
+import { appendEvent } from "../lib/activityLog.js";
 
 const router: IRouter  = Router();
 const execFileAsync     = promisify(execFile);
@@ -151,6 +152,12 @@ router.post("/setup/save", (req, res) => {
 
   try {
     writeJson(SAVED_CONFIG_FILE, saved);
+    appendEvent({
+      type: "config_saved",
+      label: "Configuration saved",
+      detail: `${updated} credential${updated !== 1 ? "s" : ""} updated — restart bot to apply`,
+      severity: "info",
+    });
     res.json({ success: true, updated_fields: updated, message: `Saved ${updated} credential(s). Restart the bot to apply.` });
   } catch (err) {
     res.status(500).json({ success: false, error: String(err) });

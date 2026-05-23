@@ -1,0 +1,12 @@
+{
+  "events": [
+    {
+      "id": "1779562927487-50pp",
+      "ts": "2026-05-23T19:02:07.487Z",
+      "type": "paused",
+      "label": "Bot paused",
+      "detail": "Pause command sent from dashboard",
+      "severity": "warning"
+    }
+  ]
+}

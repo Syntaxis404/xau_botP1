@@ -13,11 +13,12 @@ import BotControls from "./BotControls";
 import SetupWizard from "./SetupWizard";
 import Mt5StatusCard from "./Mt5Status";
 import EnvHealthCard from "./EnvHealth";
+import ActivityTimeline from "./ActivityTimeline";
 
 export default function Dashboard() {
   const {
     runtime, trades, strategyResp, cooldown, risk, market,
-    controlData, telegram, setup, mt5Status, envHealth, lastRefreshed, isOffline,
+    controlData, telegram, setup, mt5Status, envHealth, activityLog, lastRefreshed, isOffline,
     sendControl, startBot, testTelegram, saveSetup, validateSetup, checkMt5,
   } = useBotData();
 
@@ -115,6 +116,9 @@ export default function Dashboard() {
 
           {/* ── Python Environment Health ── */}
           <EnvHealthCard envHealth={envHealth} />
+
+          {/* ── Activity Timeline ── */}
+          <ActivityTimeline events={activityLog} />
 
           {/* ── Main data grid (only once we have some data) ── */}
           {(runtime || trades || market) && (

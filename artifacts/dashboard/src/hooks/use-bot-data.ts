@@ -131,6 +131,19 @@ export interface ControlResult {
   error?: string;
 }
 
+export interface ActivityEvent {
+  id: string;
+  ts: string;
+  type: string;
+  label: string;
+  detail: string;
+  severity: "info" | "success" | "warning" | "error";
+}
+
+export interface ActivityLog {
+  events: ActivityEvent[];
+}
+
 export interface EnvPackage {
   name: string;
   pip_name: string;
@@ -248,6 +261,7 @@ export function useBotData() {
   const [setup, setSetup]             = useState<SetupStatus | null>(null);
   const [mt5Status, setMt5Status]     = useState<Mt5Status | null>(null);
   const [envHealth, setEnvHealth]     = useState<EnvHealth | null>(null);
+  const [activityLog, setActivityLog] = useState<ActivityEvent[] | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [isOffline, setIsOffline]     = useState(false);
 
@@ -280,9 +294,10 @@ export function useBotData() {
     const fetchSetup    = () => fetchData<SetupStatus>('setup/status', setSetup);
     const fetchMt5      = () => fetchData<Mt5Status>('mt5/status', setMt5Status);
     const fetchEnv      = () => fetchData<EnvHealth>('env', setEnvHealth);
+    const fetchActivity = () => fetchData<ActivityLog>('activity', (d) => setActivityLog(d.events));
 
     fetchRuntime(); fetchTrades(); fetchStrategy();
-    fetchCooldown(); fetchRisk(); fetchMarket(); fetchControl(); fetchTelegram(); fetchSetup(); fetchMt5(); fetchEnv();
+    fetchCooldown(); fetchRisk(); fetchMarket(); fetchControl(); fetchTelegram(); fetchSetup(); fetchMt5(); fetchEnv(); fetchActivity();
     setLastRefreshed(new Date());
 
     const intervals = [
@@ -296,12 +311,18 @@ export function useBotData() {
       setInterval(() => fetchSetup(), 30000),
       setInterval(() => fetchMt5(), 60000),
       setInterval(() => fetchEnv(), 60000),
+      setInterval(() => fetchActivity(), 8000),
     ];
 
     return () => intervals.forEach(clearInterval);
   }, [fetchData]);
 
   // ── Bot control actions ───────────────────────────────────────────────────
+
+  const refreshActivity = useCallback(
+    () => fetchData<ActivityLog>('activity', (d) => setActivityLog(d.events)),
+    [fetchData]
+  );
 
   const sendControl = useCallback(
     async (command: "running" | "paused" | "stop" | "emergency_stop"): Promise<ControlResult> => {
@@ -312,35 +333,35 @@ export function useBotData() {
           body:    JSON.stringify({ command }),
         });
         const data = await res.json() as ControlResult;
-        // Immediately refresh relevant state
         await Promise.all([
           fetchData<ControlData>('bot/control', setControlData),
           fetchData<RuntimeData>('runtime', setRuntime),
         ]);
+        setTimeout(refreshActivity, 400);
         return data;
       } catch (err) {
         return { success: false, error: String(err) };
       }
     },
-    [fetchData]
+    [fetchData, refreshActivity]
   );
 
   const startBot = useCallback(async (): Promise<ControlResult> => {
     try {
       const res = await fetch('/api/bot/start', { method: 'POST' });
       const data = await res.json() as ControlResult;
-      // Give bot 2 s to write its initial state, then refresh
       setTimeout(async () => {
         await Promise.all([
           fetchData<RuntimeData>('runtime', setRuntime),
           fetchData<ControlData>('bot/control', setControlData),
         ]);
+        refreshActivity();
       }, 2000);
       return data;
     } catch (err) {
       return { success: false, error: String(err) };
     }
-  }, [fetchData]);
+  }, [fetchData, refreshActivity]);
 
   const testTelegram = useCallback(async (): Promise<ControlResult> => {
     try {
@@ -348,12 +369,13 @@ export function useBotData() {
       const data = await res.json() as ControlResult;
       setTimeout(() => {
         fetchData<TelegramStatus>('telegram/status', setTelegram);
+        refreshActivity();
       }, 1500);
       return data;
     } catch (err) {
       return { success: false, error: String(err) };
     }
-  }, [fetchData]);
+  }, [fetchData, refreshActivity]);
 
   const saveSetup = useCallback(async (payload: SetupSavePayload): Promise<ControlResult> => {
     try {
@@ -363,13 +385,15 @@ export function useBotData() {
         body:    JSON.stringify(payload),
       });
       const data = await res.json() as ControlResult;
-      // Refresh setup status
-      setTimeout(() => fetchData<SetupStatus>('setup/status', setSetup), 500);
+      setTimeout(() => {
+        fetchData<SetupStatus>('setup/status', setSetup);
+        refreshActivity();
+      }, 500);
       return data;
     } catch (err) {
       return { success: false, error: String(err) };
     }
-  }, [fetchData]);
+  }, [fetchData, refreshActivity]);
 
   const validateSetup = useCallback(async (): Promise<ControlResult & { telegram_ok?: boolean }> => {
     try {
@@ -398,7 +422,7 @@ export function useBotData() {
 
   return {
     runtime, trades, strategyResp, cooldown, risk, market,
-    controlData, telegram, setup, mt5Status, envHealth, lastRefreshed, isOffline,
+    controlData, telegram, setup, mt5Status, envHealth, activityLog, lastRefreshed, isOffline,
     sendControl, startBot, testTelegram, saveSetup, validateSetup, checkMt5,
   };
 }
