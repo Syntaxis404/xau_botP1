@@ -1,13 +1,13 @@
 {
   "status": "paused",
-  "start_time": "2026-05-23 18:50:16 UTC",
-  "start_timestamp": 1779562216.00535,
-  "restart_count": 16,
+  "start_time": "2026-05-23 20:22:46 UTC",
+  "start_timestamp": 1779567766.707638,
+  "restart_count": 18,
   "total_crashes": 0,
   "last_crash_at": null,
   "last_crash_reason": null,
   "consecutive_failures": 0,
-  "last_healthy_at": "2026-05-23 19:00:17 UTC",
+  "last_healthy_at": "2026-05-23 20:22:46 UTC",
   "recovery_events": [
     {
       "timestamp": "2026-05-23 08:23:40 UTC",
@@ -136,6 +136,31 @@
     },
     {
       "timestamp": "2026-05-23 19:02:07 UTC",
+      "type": "PAUSED",
+      "message": "Bot paused via dashboard control"
+    },
+    {
+      "timestamp": "2026-05-23 19:04:03 UTC",
+      "type": "SHUTDOWN",
+      "message": "Bot stopped cleanly"
+    },
+    {
+      "timestamp": "2026-05-23 19:04:13 UTC",
+      "type": "STARTUP",
+      "message": "Bot started (run #17)"
+    },
+    {
+      "timestamp": "2026-05-23 19:05:49 UTC",
+      "type": "PAUSED",
+      "message": "Bot paused via dashboard control"
+    },
+    {
+      "timestamp": "2026-05-23 20:22:46 UTC",
+      "type": "STARTUP",
+      "message": "Bot started (run #18)"
+    },
+    {
+      "timestamp": "2026-05-23 20:22:47 UTC",
       "type": "PAUSED",
       "message": "Bot paused via dashboard control"
     }
@@ -370,9 +395,14 @@
       "time": "2026-05-23 19:00:17 UTC",
       "status": "ok",
       "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 19:04:14 UTC",
+      "status": "ok",
+      "note": "cycle OK"
     }
   ],
-  "last_cycle_at": "2026-05-23 19:00:17 UTC",
-  "paused_at": "2026-05-23 19:02:07 UTC",
-  "stop_timestamp": 1779558999.621
+  "last_cycle_at": "2026-05-23 19:04:14 UTC",
+  "paused_at": "2026-05-23 20:22:47 UTC",
+  "stop_timestamp": 1779563043.565227
 }
