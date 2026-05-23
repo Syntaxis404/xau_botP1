@@ -7,7 +7,7 @@
   "last_crash_at": null,
   "last_crash_reason": null,
   "consecutive_failures": 0,
-  "last_healthy_at": "2026-05-23 21:03:24 UTC",
+  "last_healthy_at": "2026-05-23 21:08:24 UTC",
   "recovery_events": [
     {
       "timestamp": "2026-05-23 08:23:40 UTC",
@@ -455,9 +455,14 @@
       "time": "2026-05-23 21:03:24 UTC",
       "status": "ok",
       "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 21:08:24 UTC",
+      "status": "ok",
+      "note": "cycle OK"
     }
   ],
-  "last_cycle_at": "2026-05-23 21:03:24 UTC",
+  "last_cycle_at": "2026-05-23 21:08:24 UTC",
   "paused_at": null,
   "stop_timestamp": 1779568971.176094
 }
