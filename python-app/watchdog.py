@@ -30,6 +30,22 @@ Environment variables (optional):
     RETRY_DELAY    — seconds to wait before retrying after a crash (default: 30)
 """
 
+# ── Environment bootstrap (must be first — stdlib only) ────────────────────────
+# Detects and auto-installs missing Python packages before any other imports.
+# env_repair.py uses only stdlib so it is always importable even when the
+# environment is broken.
+import sys as _sys_boot, os as _os_boot
+_sys_boot.path.insert(0, _os_boot.path.dirname(_os_boot.path.abspath(__file__)))
+try:
+    from env_repair import repair_environment as _repair_env
+    _repair_env()
+    del _repair_env
+except Exception as _bootstrap_err:
+    print(f"[ENV] Bootstrap warning: {_bootstrap_err}")
+finally:
+    del _sys_boot, _os_boot
+# ──────────────────────────────────────────────────────────────────────────────
+
 import os
 import signal
 import time

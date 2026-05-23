@@ -1,5 +1,5 @@
 {
-  "status": "running",
+  "status": "stopped",
   "start_time": "2026-05-23 17:44:26 UTC",
   "start_timestamp": 1779558266.804147,
   "restart_count": 15,
@@ -349,5 +349,5 @@
   ],
   "last_cycle_at": "2026-05-23 17:44:28 UTC",
   "paused_at": null,
-  "stop_timestamp": 1779556675.786202
+  "stop_timestamp": 1779558999.621
 }

@@ -131,6 +131,26 @@ export interface ControlResult {
   error?: string;
 }
 
+export interface EnvPackage {
+  name: string;
+  pip_name: string;
+  import_name: string;
+  available: boolean;
+  version: string | null;
+  critical: boolean;
+  installed_this_session: boolean;
+  description: string;
+}
+
+export interface EnvHealth {
+  status: "healthy" | "repaired" | "checking" | "failed" | "unknown";
+  checked_at: string | null;
+  python_version: string | null;
+  packages: EnvPackage[];
+  repair_log: string[];
+  all_critical_ok: boolean;
+}
+
 export interface TelegramStatus {
   connected: boolean;
   token_configured: boolean;
@@ -227,6 +247,7 @@ export function useBotData() {
   const [telegram, setTelegram]       = useState<TelegramStatus | null>(null);
   const [setup, setSetup]             = useState<SetupStatus | null>(null);
   const [mt5Status, setMt5Status]     = useState<Mt5Status | null>(null);
+  const [envHealth, setEnvHealth]     = useState<EnvHealth | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
   const [isOffline, setIsOffline]     = useState(false);
 
@@ -258,9 +279,10 @@ export function useBotData() {
     const fetchTelegram = () => fetchData<TelegramStatus>('telegram/status', setTelegram);
     const fetchSetup    = () => fetchData<SetupStatus>('setup/status', setSetup);
     const fetchMt5      = () => fetchData<Mt5Status>('mt5/status', setMt5Status);
+    const fetchEnv      = () => fetchData<EnvHealth>('env', setEnvHealth);
 
     fetchRuntime(); fetchTrades(); fetchStrategy();
-    fetchCooldown(); fetchRisk(); fetchMarket(); fetchControl(); fetchTelegram(); fetchSetup(); fetchMt5();
+    fetchCooldown(); fetchRisk(); fetchMarket(); fetchControl(); fetchTelegram(); fetchSetup(); fetchMt5(); fetchEnv();
     setLastRefreshed(new Date());
 
     const intervals = [
@@ -273,6 +295,7 @@ export function useBotData() {
       setInterval(() => fetchTelegram(), 15000),
       setInterval(() => fetchSetup(), 30000),
       setInterval(() => fetchMt5(), 60000),
+      setInterval(() => fetchEnv(), 60000),
     ];
 
     return () => intervals.forEach(clearInterval);
@@ -375,7 +398,7 @@ export function useBotData() {
 
   return {
     runtime, trades, strategyResp, cooldown, risk, market,
-    controlData, telegram, setup, mt5Status, lastRefreshed, isOffline,
+    controlData, telegram, setup, mt5Status, envHealth, lastRefreshed, isOffline,
     sendControl, startBot, testTelegram, saveSetup, validateSetup, checkMt5,
   };
 }

@@ -12,11 +12,12 @@ import { format } from "date-fns";
 import BotControls from "./BotControls";
 import SetupWizard from "./SetupWizard";
 import Mt5StatusCard from "./Mt5Status";
+import EnvHealthCard from "./EnvHealth";
 
 export default function Dashboard() {
   const {
     runtime, trades, strategyResp, cooldown, risk, market,
-    controlData, telegram, setup, mt5Status, lastRefreshed, isOffline,
+    controlData, telegram, setup, mt5Status, envHealth, lastRefreshed, isOffline,
     sendControl, startBot, testTelegram, saveSetup, validateSetup, checkMt5,
   } = useBotData();
 
@@ -111,6 +112,9 @@ export default function Dashboard() {
             onStop={() => sendControl("stop")}
             onEmergencyStop={() => sendControl("emergency_stop")}
           />
+
+          {/* ── Python Environment Health ── */}
+          <EnvHealthCard envHealth={envHealth} />
 
           {/* ── Main data grid (only once we have some data) ── */}
           {(runtime || trades || market) && (
