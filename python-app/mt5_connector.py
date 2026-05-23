@@ -37,6 +37,54 @@ from config import (
     PAPER_STARTING_BALANCE,
 )
 
+# ── Symbol auto-detection ─────────────────────────────────────────────────────
+# Brokers suffix the gold symbol differently. Exness uses "XAUUSDm"; others
+# use "XAUUSD", "XAUUSD.", "XAUUSD#", or "GOLD".
+# The configured MT5_SYMBOL is always tried first, then the remaining candidates
+# in order, so we find the right one automatically at connect time.
+_SYMBOL_CANDIDATES: list[str] = ["XAUUSDm", "XAUUSD", "XAUUSD.", "XAUUSD#", "GOLD"]
+
+# Updated to the validated broker symbol once connect() runs in real mode.
+_ACTIVE_SYMBOL: str = MT5_SYMBOL
+
+
+def get_active_symbol() -> str:
+    """Return the broker-validated MT5 symbol (resolved during connect)."""
+    return _ACTIVE_SYMBOL
+
+
+def _detect_symbol() -> str:
+    """
+    Probe the connected MT5 terminal and return the first tradeable gold symbol.
+
+    Must be called AFTER mt5.initialize() + mt5.login() have succeeded.
+    Tries MT5_SYMBOL first, then every entry in _SYMBOL_CANDIDATES.
+    Each candidate is enabled via symbol_select() before the info lookup so
+    hidden symbols are also detected.
+    """
+    global _ACTIVE_SYMBOL
+    tried: list[str] = []
+    candidates = [MT5_SYMBOL] + [s for s in _SYMBOL_CANDIDATES if s != MT5_SYMBOL]
+
+    for sym in candidates:
+        tried.append(sym)
+        try:
+            _mt5.symbol_select(sym, True)
+            info = _mt5.symbol_info(sym)
+        except Exception:
+            info = None
+        if info is not None:
+            _ACTIVE_SYMBOL = sym
+            print(f"[MT5] Active symbol: {sym}")
+            return sym
+
+    print(
+        f"[MT5] WARNING: None of the candidates {tried} found on this broker. "
+        f"Falling back to configured symbol: {MT5_SYMBOL}"
+    )
+    _ACTIVE_SYMBOL = MT5_SYMBOL
+    return MT5_SYMBOL
+
 
 # ── Mode detection ────────────────────────────────────────────────────────────
 # Try importing the MetaTrader5 package. On Linux / Mac this always fails —
@@ -181,6 +229,9 @@ def connect() -> dict[str, Any]:
             "account":    {},
         }
 
+    # Detect the correct broker symbol now that we have a live connection.
+    _detect_symbol()
+
     account = {
         "login":       info.login,
         "server":      info.server,
@@ -258,7 +309,7 @@ def ping() -> float | None:
 
 # ── Open positions ────────────────────────────────────────────────────────────
 
-def get_open_positions(symbol: str = MT5_SYMBOL) -> list[dict[str, Any]]:
+def get_open_positions(symbol: str | None = None) -> list[dict[str, Any]]:
     """
     Return all open positions for this symbol tagged with our magic number.
 
@@ -268,8 +319,10 @@ def get_open_positions(symbol: str = MT5_SYMBOL) -> list[dict[str, Any]]:
     if not MT5_REAL_MODE:
         return []
 
+    sym = symbol if symbol is not None else _ACTIVE_SYMBOL
+
     def _fetch():
-        positions = _mt5.positions_get(symbol=symbol)
+        positions = _mt5.positions_get(symbol=sym)
         if positions is None:
             return []
         return [
@@ -302,7 +355,7 @@ def open_trade(
     stop_loss: float,
     take_profit: float,
     volume: float,
-    comment: str = "XAUUSD bot",
+    comment: str = "",
 ) -> dict[str, Any]:
     """
     Send a market order to open a new position.
@@ -358,10 +411,11 @@ def open_trade(
         }
 
     # ── Real MT5 execution ────────────────────────────────────────────────────
-    order_type = _mt5.ORDER_TYPE_BUY if direction == "BUY" else _mt5.ORDER_TYPE_SELL
+    order_type   = _mt5.ORDER_TYPE_BUY if direction == "BUY" else _mt5.ORDER_TYPE_SELL
+    order_comment = comment or f"{_ACTIVE_SYMBOL} bot"
     request = {
         "action":       _mt5.TRADE_ACTION_DEAL,
-        "symbol":       MT5_SYMBOL,
+        "symbol":       _ACTIVE_SYMBOL,
         "volume":       volume,
         "type":         order_type,
         "price":        price,
@@ -369,7 +423,7 @@ def open_trade(
         "tp":           take_profit,
         "deviation":    MT5_DEVIATION,
         "magic":        MT5_MAGIC,
-        "comment":      comment,
+        "comment":      order_comment,
         "type_time":    _mt5.ORDER_TIME_GTC,
         "type_filling": _mt5.ORDER_FILLING_IOC,
     }
@@ -377,20 +431,34 @@ def open_trade(
     result, latency_ms = _timed(lambda: _mt5.order_send(request))
 
     if result is None or result.retcode != _mt5.TRADE_RETCODE_DONE:
-        retcode = result.retcode if result else -1
-        msg     = retcode_message(retcode) if result else "order_send returned None"
+        retcode       = result.retcode        if result else -1
+        broker_comment = result.comment       if result else "N/A"
+        msg           = retcode_message(retcode) if result else "order_send returned None"
+        print(
+            f"[MT5] EXECUTION FAILED\n"
+            f"  Symbol:  {_ACTIVE_SYMBOL}\n"
+            f"  Signal:  {direction}\n"
+            f"  Volume:  {volume} lots\n"
+            f"  Price:   {price}\n"
+            f"  SL:      {stop_loss}\n"
+            f"  TP:      {take_profit}\n"
+            f"  Retcode: {retcode} — {msg}\n"
+            f"  Broker:  {broker_comment}\n"
+            f"  Latency: {latency_ms:.0f} ms"
+        )
         return {
-            "success":     False,
-            "ticket":      None,
-            "price":       price,
-            "volume":      volume,
-            "signal":      direction,
-            "stop_loss":   stop_loss,
-            "take_profit": take_profit,
-            "latency_ms":  latency_ms,
-            "retcode":     retcode,
-            "message":     f"Order failed: {msg}",
-            "mode":        "demo_live",
+            "success":        False,
+            "ticket":         None,
+            "price":          price,
+            "volume":         volume,
+            "signal":         direction,
+            "stop_loss":      stop_loss,
+            "take_profit":    take_profit,
+            "latency_ms":     latency_ms,
+            "retcode":        retcode,
+            "broker_comment": broker_comment,
+            "message":        f"Order failed: {msg} (retcode {retcode})",
+            "mode":           "demo_live",
         }
 
     return {
@@ -446,26 +514,26 @@ def close_trade(
 
     # ── Real MT5 close ────────────────────────────────────────────────────────
     close_type = _mt5.ORDER_TYPE_SELL if signal == "BUY" else _mt5.ORDER_TYPE_BUY
-    tick = _mt5.symbol_info_tick(MT5_SYMBOL)
+    tick = _mt5.symbol_info_tick(_ACTIVE_SYMBOL)
     if tick is None:
         return {
             "success":     False, "ticket": ticket, "close_price": price,
             "latency_ms":  0.0, "retcode": -1,
-            "message":     "Could not get current tick for close",
+            "message":     f"Could not get current tick for {_ACTIVE_SYMBOL} — close aborted",
             "mode":        "demo_live",
         }
 
     close_px = tick.bid if close_type == _mt5.ORDER_TYPE_SELL else tick.ask
     request = {
         "action":       _mt5.TRADE_ACTION_DEAL,
-        "symbol":       MT5_SYMBOL,
+        "symbol":       _ACTIVE_SYMBOL,
         "volume":       volume,
         "type":         close_type,
         "position":     ticket,
         "price":        close_px,
         "deviation":    MT5_DEVIATION,
         "magic":        MT5_MAGIC,
-        "comment":      "XAUUSD bot close",
+        "comment":      f"{_ACTIVE_SYMBOL} bot close",
         "type_time":    _mt5.ORDER_TIME_GTC,
         "type_filling": _mt5.ORDER_FILLING_IOC,
     }
@@ -473,16 +541,28 @@ def close_trade(
     result, latency_ms = _timed(lambda: _mt5.order_send(request))
 
     if result is None or result.retcode != _mt5.TRADE_RETCODE_DONE:
-        retcode = result.retcode if result else -1
-        msg     = retcode_message(retcode) if result else "order_send returned None"
+        retcode        = result.retcode  if result else -1
+        broker_comment = result.comment  if result else "N/A"
+        msg            = retcode_message(retcode) if result else "order_send returned None"
+        print(
+            f"[MT5] CLOSE FAILED\n"
+            f"  Symbol:  {_ACTIVE_SYMBOL}\n"
+            f"  Ticket:  {ticket}\n"
+            f"  Volume:  {volume} lots\n"
+            f"  Price:   {close_px}\n"
+            f"  Retcode: {retcode} — {msg}\n"
+            f"  Broker:  {broker_comment}\n"
+            f"  Latency: {latency_ms:.0f} ms"
+        )
         return {
-            "success":     False,
-            "ticket":      ticket,
-            "close_price": close_px,
-            "latency_ms":  latency_ms,
-            "retcode":     retcode,
-            "message":     f"Close failed: {msg}",
-            "mode":        "demo_live",
+            "success":        False,
+            "ticket":         ticket,
+            "close_price":    close_px,
+            "latency_ms":     latency_ms,
+            "retcode":        retcode,
+            "broker_comment": broker_comment,
+            "message":        f"Close failed: {msg} (retcode {retcode})",
+            "mode":           "demo_live",
         }
 
     return {

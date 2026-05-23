@@ -366,8 +366,10 @@ MT5_LOGIN    = int(_get("MT5_LOGIN",    "MT5_LOGIN",    str(MT5_LOGIN_FALLBACK))
 MT5_PASSWORD = _get("MT5_PASSWORD", "MT5_PASSWORD", MT5_PASSWORD_FALLBACK)
 MT5_SERVER   = _get("MT5_SERVER",   "MT5_SERVER",   MT5_SERVER_FALLBACK)
 
-# Symbol name on your broker — some use "XAUUSD", others "XAUUSD.m" or "GOLD"
-MT5_SYMBOL   = os.getenv("MT5_SYMBOL",       "XAUUSD")
+# Symbol name on your broker — Exness uses "XAUUSDm"; others may use "XAUUSD",
+# "XAUUSD.", "XAUUSD#", or "GOLD".  The bot auto-detects the correct name at
+# startup, but this value is the first candidate tried (and the env-var override).
+MT5_SYMBOL   = os.getenv("MT5_SYMBOL",       "XAUUSDm")
 
 # Trade execution settings
 MT5_MAGIC     = 20260522  # Magic number — uniquely tags all bot orders so they

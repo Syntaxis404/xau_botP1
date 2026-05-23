@@ -1,13 +1,13 @@
 {
-  "status": "paused",
-  "start_time": "2026-05-23 20:22:46 UTC",
-  "start_timestamp": 1779567766.707638,
-  "restart_count": 18,
+  "status": "running",
+  "start_time": "2026-05-23 20:58:22 UTC",
+  "start_timestamp": 1779569902.306403,
+  "restart_count": 21,
   "total_crashes": 0,
   "last_crash_at": null,
   "last_crash_reason": null,
   "consecutive_failures": 0,
-  "last_healthy_at": "2026-05-23 20:22:46 UTC",
+  "last_healthy_at": "2026-05-23 21:03:24 UTC",
   "recovery_events": [
     {
       "timestamp": "2026-05-23 08:23:40 UTC",
@@ -163,6 +163,36 @@
       "timestamp": "2026-05-23 20:22:47 UTC",
       "type": "PAUSED",
       "message": "Bot paused via dashboard control"
+    },
+    {
+      "timestamp": "2026-05-23 20:38:38 UTC",
+      "type": "STARTUP",
+      "message": "Bot started (run #19)"
+    },
+    {
+      "timestamp": "2026-05-23 20:38:38 UTC",
+      "type": "PAUSED",
+      "message": "Bot paused via dashboard control"
+    },
+    {
+      "timestamp": "2026-05-23 20:39:14 UTC",
+      "type": "RESUMED",
+      "message": "Bot resumed via dashboard control"
+    },
+    {
+      "timestamp": "2026-05-23 20:42:51 UTC",
+      "type": "SHUTDOWN",
+      "message": "Bot stopped cleanly"
+    },
+    {
+      "timestamp": "2026-05-23 20:43:43 UTC",
+      "type": "STARTUP",
+      "message": "Bot started (run #20)"
+    },
+    {
+      "timestamp": "2026-05-23 20:58:22 UTC",
+      "type": "STARTUP",
+      "message": "Bot started (run #21)"
     }
   ],
   "health_checks": [
@@ -400,9 +430,34 @@
       "time": "2026-05-23 19:04:14 UTC",
       "status": "ok",
       "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 20:39:16 UTC",
+      "status": "ok",
+      "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 20:43:45 UTC",
+      "status": "ok",
+      "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 20:48:45 UTC",
+      "status": "ok",
+      "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 20:58:24 UTC",
+      "status": "ok",
+      "note": "cycle OK"
+    },
+    {
+      "time": "2026-05-23 21:03:24 UTC",
+      "status": "ok",
+      "note": "cycle OK"
     }
   ],
-  "last_cycle_at": "2026-05-23 19:04:14 UTC",
-  "paused_at": "2026-05-23 20:22:47 UTC",
-  "stop_timestamp": 1779563043.565227
+  "last_cycle_at": "2026-05-23 21:03:24 UTC",
+  "paused_at": null,
+  "stop_timestamp": 1779568971.176094
 }

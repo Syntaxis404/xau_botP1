@@ -209,14 +209,29 @@ def run_diagnostics() -> dict:
     except Exception as e:
         _step(steps, "Account Info", False, f"Exception: {e}")
 
-    # ── Step 5: Symbol lookup ──────────────────────────────────────────────────
+    # ── Step 5: Symbol lookup — auto-detect across broker variants ────────────
+    # Exness uses "XAUUSDm"; other brokers may use "XAUUSD", "XAUUSD.", etc.
+    # We try the configured symbol first, then fall back through the candidate list.
+    _SYMBOL_CANDIDATES = ["XAUUSDm", "XAUUSD", "XAUUSD.", "XAUUSD#", "GOLD"]
+    configured = MT5_SYMBOL or "XAUUSDm"
+    candidates = [configured] + [s for s in _SYMBOL_CANDIDATES if s != configured]
+
     symbol_info = None
-    symbol_ok = False
-    symbol_name = MT5_SYMBOL or "XAUUSD"
-    try:
-        si = mt5.symbol_info(symbol_name)
-        if si:
-            symbol_ok = True
+    symbol_ok   = False
+    active_sym  = configured
+
+    for sym in candidates:
+        try:
+            mt5.symbol_select(sym, True)
+            si = mt5.symbol_info(sym)
+        except Exception as e:
+            _step(steps, f"Symbol {sym}", False, f"Exception: {e}")
+            continue
+
+        if si is not None:
+            symbol_ok  = True
+            active_sym = sym
+            was_hidden = not si.visible
             symbol_info = {
                 "name":        si.name,
                 "description": si.description,
@@ -227,31 +242,16 @@ def run_diagnostics() -> dict:
                 "trade_mode":  si.trade_mode,
                 "visible":     si.visible,
             }
-            _step(steps, f"Symbol {symbol_name}", True,
-                  f"Bid={si.bid} Ask={si.ask} Spread={si.spread}")
+            note = " (was hidden — enabled automatically)" if was_hidden else ""
+            _step(steps, f"Symbol {sym}", True,
+                  f"Bid={si.bid} Ask={si.ask} Spread={si.spread}{note}")
+            break
         else:
-            # Try enabling the symbol
-            mt5.symbol_select(symbol_name, True)
-            si2 = mt5.symbol_info(symbol_name)
-            if si2:
-                symbol_ok = True
-                symbol_info = {
-                    "name":        si2.name,
-                    "description": si2.description,
-                    "bid":         si2.bid,
-                    "ask":         si2.ask,
-                    "spread":      si2.spread,
-                    "digits":      si2.digits,
-                    "trade_mode":  si2.trade_mode,
-                    "visible":     si2.visible,
-                    "note":        "Symbol was hidden — enabled automatically",
-                }
-                _step(steps, f"Symbol {symbol_name}", True, "Found after enabling")
-            else:
-                _step(steps, f"Symbol {symbol_name}", False,
-                      f"{symbol_name} not found on this broker")
-    except Exception as e:
-        _step(steps, f"Symbol {symbol_name}", False, f"Exception: {e}")
+            _step(steps, f"Symbol {sym}", False, f"{sym} not found on this broker")
+
+    if not symbol_ok:
+        _step(steps, "Symbol Detection", False,
+              f"No gold symbol found. Tried: {candidates}")
 
     mt5.shutdown()
     _step(steps, "MT5 Shutdown", True, "Connection closed cleanly")

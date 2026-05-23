@@ -478,7 +478,7 @@ def main():
         signal=signal, price=price,
         stop_loss=stop_loss, take_profit=take_profit,
         volume=volume,
-        comment=f"XAUUSD bot — {selection.get('name','')}"
+        comment=f"{mt5_connector.get_active_symbol()} bot — {selection.get('name','')}"
     )
 
     mt5_state["total_executed"] += 1
@@ -499,9 +499,14 @@ def main():
         _send(
             f"❌ MT5 EXECUTION ERROR\n\n"
             f"🏷 Mode:     {mode_tag}\n"
-            f"📌 Signal:   {signal} XAUUSD\n"
+            f"📌 Signal:   {signal} {mt5_connector.get_active_symbol()}\n"
+            f"📊 Symbol:   {mt5_connector.get_active_symbol()}\n"
+            f"📦 Volume:   {volume} lots\n"
+            f"🛑 SL:       {stop_loss}\n"
+            f"🎯 TP:       {take_profit}\n"
             f"❗ Error:    {open_result.get('message', 'Unknown error')}\n"
             f"🔢 Retcode:  {open_result.get('retcode')}\n"
+            f"💬 Broker:   {open_result.get('broker_comment', 'N/A')}\n"
             f"⚡ Latency:  {open_result.get('latency_ms', 0):.0f} ms\n"
             f"⏰ Time:     {timestamp}"
         )
@@ -567,7 +572,7 @@ def main():
     direction_icon = "🟢" if signal == "BUY" else "🔴"
 
     _send(
-        f"{direction_icon} MT5 TRADE OPENED — {signal} XAUUSD\n\n"
+        f"{direction_icon} MT5 TRADE OPENED — {signal} {mt5_connector.get_active_symbol()}\n\n"
         f"🏷 Mode:        {_mode_tag(exec_mode)}\n"
         f"🆔 Ticket:      #{ticket}\n"
         f"💰 Fill Price:  {fill_px}\n"
