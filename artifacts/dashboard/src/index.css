@@ -291,3 +291,53 @@
     inset: -1px;
   }
 }
+
+/* ── Mobile / PWA improvements ─────────────────────────────────────────────── */
+
+/* Prevent text size inflation on orientation change */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Smooth momentum scrolling on iOS */
+body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/* Ensure buttons & interactive targets hit at least 44 × 44px on touch devices */
+@media (pointer: coarse) {
+  button,
+  [role="button"],
+  a {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Slightly larger card padding on mobile for easier reading */
+  .card-content-mobile {
+    padding: 1rem;
+  }
+}
+
+/* Standalone / installed PWA — hide any browser-chrome-style padding artifacts */
+@media (display-mode: standalone) {
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Keep text selectable inside inputs and code areas */
+  input, textarea, pre, code, [contenteditable] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+}
+
+/* Extra small screens: tighten horizontal padding on the outer container */
+@media (max-width: 390px) {
+  .container {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}

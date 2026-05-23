@@ -2,20 +2,51 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <title>XAUUSD Bot Dashboard</title>
-    <meta name="description" content="XAUUSD Bot Dashboard — built on Replit. Update this description to reflect the app." />
-    <meta name="robots" content="index, follow" />
-    <meta property="og:title" content="XAUUSD Bot Dashboard" />
-    <meta property="og:description" content="XAUUSD Bot Dashboard — built on Replit. Update this description to reflect the app." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- ── Primary meta ─────────────────────────────────────────────────── -->
+    <title>XAU Master Bot</title>
+    <meta name="description" content="XAUUSD algorithmic trading bot — live monitoring, controls, paper trading &amp; Telegram alerts." />
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- ── PWA / theme ──────────────────────────────────────────────────── -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0D1117" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+
+    <!-- ── Apple / iOS ──────────────────────────────────────────────────── -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="XAU Bot" />
+    <link rel="apple-touch-icon" href="/icons/icon.svg" />
+
+    <!-- ── Icons ────────────────────────────────────────────────────────── -->
+    <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+    <link rel="shortcut icon" href="/icons/icon.svg" />
+
+    <!-- ── Open Graph ───────────────────────────────────────────────────── -->
+    <meta property="og:title" content="XAU Master Bot" />
+    <meta property="og:description" content="XAUUSD algorithmic trading bot dashboard." />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="XAUUSD Bot Dashboard" />
-    <meta name="twitter:description" content="XAUUSD Bot Dashboard — built on Replit. Update this description to reflect the app." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="XAU Master Bot" />
+
+    <!-- ── Fonts ────────────────────────────────────────────────────────── -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- ── Standalone bg while React loads ──────────────────────────────── -->
+    <style>
+      html, body { background: #0D1117; margin: 0; padding: 0; }
+      #root {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: env(safe-area-inset-bottom);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
